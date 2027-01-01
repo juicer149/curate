@@ -45,18 +45,19 @@ The CLI only reads, compiles and serializes; structure comes from the core.
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import sys
 from typing import TYPE_CHECKING
 
 from .compile import compile_scopes
+from .definition import Excerpt
 from .facts import Scope, ScopeSet
 from .outline import outline_folds, outline_levels
 from .producers.registry import UnsupportedLanguage
 from .relations import chain, children
 
 if TYPE_CHECKING:
-    from .definition import Excerpt
     from .entries import Entry, FileEntries
 
 
@@ -192,6 +193,9 @@ def _read_entries(path: str, language: str | None) -> tuple[str, FileEntries]:
 def _cmd_entries(args: argparse.Namespace) -> int:
     if args.file.count("-") > 1:
         raise _Fail("stdin (-) can only be read once", 2)
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        # A terminal that is not UTF-8 gets escapes instead of a traceback.
+        sys.stdout.reconfigure(errors="backslashreplace")
     detail = DETAILS.index(args.detail)
     code = 0
     shown: list[dict[str, object]] = []
@@ -250,19 +254,19 @@ def _entries_json(path: str, language: str, found: FileEntries, detail: int) -> 
 
 
 def _safe(text: str) -> str:
-    """Control characters and lone surrogates escaped, so a terminal can show it."""
+    """What would break a line or a terminal escaped: control characters, surrogates."""
     import unicodedata
 
     return "".join(
-        c if c == "\t" or unicodedata.category(c) not in ("Cc", "Cs")
+        c if c == "\t" or unicodedata.category(c) not in ("Cc", "Cs", "Zl", "Zp")
         else c.encode("unicode_escape").decode("ascii")
         for c in text
     )
 
 
 def _entries_text(path: str, found: FileEntries, detail: int) -> list[str]:
-    note = "  (incomplete: syntax errors, entries may be missing or wrong)" if found.incomplete else ""
-    out = [f"{path}  {found.lines} lines{note}"]
+    note = "  (incomplete: parse errors, entries may be missing or wrong)" if found.incomplete else ""
+    out = [f"{_safe(path)}  {found.lines} lines{note}"]
     if detail >= 2:
         if found.doc:
             out += [f"| {_safe(line)}" for line in found.doc.summary.split("\n")]

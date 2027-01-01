@@ -154,3 +154,24 @@ def test_negative_depth_is_refused(run):
     with pytest.raises(SystemExit) as e:
         run(FIXTURE, "--depth", "-1")
     assert e.value.code == 2
+
+
+def test_a_terminal_without_utf8_gets_escapes():
+    import os
+    import subprocess
+    import sys
+
+    done = subprocess.run(
+        [sys.executable, "-m", "curate", "entries", "-", "--language", "python"],
+        input="def f(x='å\u2028'): pass\n".encode(), capture_output=True,
+        env={**os.environ, "PYTHONIOENCODING": "utf-8:strict"},
+    )
+    assert done.stdout.decode().splitlines()[1] == "1-1  def f(x='å\\u2028'):"
+    done = subprocess.run(
+        [sys.executable, "-c",
+         "import sys; sys.stdout.reconfigure(encoding='ascii');"
+         "from curate.__main__ import main; sys.exit(main(['entries', sys.argv[1]]))",
+         str(FIXTURES / "unicode.py")],
+        capture_output=True,
+    )
+    assert (done.returncode, done.stdout.splitlines()[1]) == (0, b"1-2  def r\\xe4kna():")

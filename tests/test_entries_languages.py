@@ -235,3 +235,22 @@ def test_what_is_not_a_section_heading():
 def test_unknown_language_is_not_an_empty_file():
     with pytest.raises(UnsupportedLanguage, match="cobol"):
         file_entries(source="", language="cobol")
+
+
+@pytest.mark.parametrize("source", ["# A", "# A ##", "A\n===", "# A\n\nB\n---", "# A\n#", "text\n\n## End", "# A\n\ntext", "# A\r\n\r\nB\r\n---"])
+def test_a_missing_final_newline_changes_nothing(source):
+    found = md(source)
+    assert found == md(source + "\n")
+    assert found.entries and not found.incomplete
+    assert found.entries[-1].span.end == found.lines
+    assert not any(e.declaration.text.endswith("\r") for e in found.entries)
+
+
+def test_python_without_a_final_newline():
+    assert py("def f(): 'd'") == py("def f(): 'd'\n")
+
+
+def test_a_broken_header_does_not_borrow_another_ones_colon():
+    found = py("class A\n  def f(self): pass\n")
+    assert found.incomplete
+    assert all("def f" not in e.declaration.text for e in found.entries if e.declaration)

@@ -160,8 +160,10 @@ Good to know:
 - A docstring is what Python calls one: the first statement. A string after
   an import is not, and the file then says `(no docstring)`. Entries
   without a docstring show none. Markdown has no such notion.
-- `(incomplete: …)` after the file name means the parser met syntax errors:
-  entries may be missing or wrong. Its absence does not prove the file valid.
+- `(incomplete: …)` after the file name means the parser met something it
+  could not read: entries may be missing or wrong. That is mostly a syntax
+  error, now and then valid syntax newer than the grammar. Its absence does
+  not prove the file valid.
 - A comment that ends a body, indented like it, belongs to the definition.
 - Two definitions with the same name are two entries.
 - Headings inside lists and block quotes are not entries.

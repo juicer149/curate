@@ -2,6 +2,7 @@
 from typing import TYPE_CHECKING
 
 from .compile import compile_scopes
+from .definition import Definition, Excerpt
 from .facts import Scope, ScopeSet, RawFact
 from .geometry import Span
 from .address import Address
@@ -28,23 +29,16 @@ __all__ = [
 ]
 
 if TYPE_CHECKING:
-    from .definition import Definition, Excerpt
     from .entries import Entry, FileEntries, file_entries
 
 # Loaded on first use: `curate chain` runs on every keypress in an editor
 # and should not pay for what only entries need.
-_LAZY = {
-    "Definition": "definition",
-    "Excerpt": "definition",
-    "Entry": "entries",
-    "FileEntries": "entries",
-    "file_entries": "entries",
-}
+_LAZY = {"Entry", "FileEntries", "file_entries"}
 
 
 def __getattr__(name: str) -> object:
     if name not in _LAZY:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    from importlib import import_module
+    from . import entries
 
-    return getattr(import_module(f".{_LAZY[name]}", __name__), name)
+    return getattr(entries, name)

@@ -23,13 +23,11 @@ The distinction between raw facts and scopes is fundamental:
 """
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Dict, Iterable, Optional, Tuple
+from typing import Dict, Iterable, Optional, Tuple
 
+from .definition import Definition
 from .geometry import Span
 from .address import Address
-
-if TYPE_CHECKING:
-    from .definition import Definition
 
 
 # ---------------------------------------------------------------------

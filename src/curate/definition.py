@@ -1,9 +1,4 @@
-"""
-What a producer can say about a named thing, beyond where it is.
-
-A module of its own so that `chain` and `outline`, which an editor starts
-on every keypress, do not load it.
-"""
+"""What a producer can say about a named thing, beyond where it is."""
 
 from __future__ import annotations
 

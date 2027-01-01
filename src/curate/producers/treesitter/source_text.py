@@ -17,6 +17,9 @@ class SourceText:
 
     def __init__(self, source: str) -> None:
         self.data = source.encode("utf-8", errors="replace")
+        if not self.data.endswith(b"\n"):
+            # The Markdown grammar drops a heading that the file ends in.
+            self.data += b"\n"
         self._rows = self.data.split(b"\n")
 
     def excerpt(self, first: Any, last: Optional[Any] = None) -> Excerpt:
@@ -28,7 +31,7 @@ class SourceText:
         (row, column), (end_row, end_column) = first.start_point, (last or first).end_point
         while end_column == 0 and end_row > row:
             end_row -= 1
-            end_column = len(self._rows[end_row])
+            end_column = len(self._rows[end_row].removesuffix(b"\r"))
 
         rows = self._rows[row:end_row + 1]
         if end_row == row:

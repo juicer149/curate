@@ -110,10 +110,19 @@ def test_chain_does_not_load_entries():
 
     code = (
         "import sys; from curate.__main__ import main; main(['chain', sys.argv[1], '--line', '1']);"
-        "sys.exit(any(m in sys.modules for m in ('curate.entries', 'curate.definition')))"
+        "sys.exit('curate.entries' in sys.modules)"
     )
     done = subprocess.run([sys.executable, "-c", code, __file__], capture_output=True)
     assert done.returncode == 0, done.stderr
+
+
+def test_type_hints_of_the_data_model_resolve():
+    import typing
+
+    from curate import Scope
+
+    for cls in (RawFact, RawFactSet, Scope):
+        assert typing.get_type_hints(cls)
 
 
 def test_every_public_name_resolves():

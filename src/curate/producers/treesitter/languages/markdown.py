@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any, Optional
 
+from ....definition import Definition
 from ....facts import RawFact, RawFactSet
 from ....geometry import Span
 from ..spec import LanguageSpec
@@ -79,8 +80,6 @@ def _definitions(root: Any, source: SourceText) -> RawFactSet:
     follows other text. Headings inside lists and block quotes divide no
     section and are left out.
     """
-    from ....definition import Definition
-
     headings: list[tuple[Any, int]] = []  # in document order, with level
     stack = [root]
     while stack:
