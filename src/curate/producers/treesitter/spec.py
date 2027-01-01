@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Callable, Mapping, Optional
+from typing import TYPE_CHECKING, Any, Callable, Mapping, Optional
+
+if TYPE_CHECKING:
+    from ...facts import RawFactSet
+    from .source_text import SourceText
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,6 +35,12 @@ class LanguageSpec:
     outline:
         label -> "open" | "closed": which scopes make up the file's
         outline and how they show (see curate.outline).
+
+    definitions:
+        (syntax tree root, source) -> one RawFact with a Definition per
+        named thing in the file, for `curate entries`. All knowledge of
+        where a name, a declaration or a docstring is lives here. None:
+        the language has no entries.
     """
 
     scopes: Mapping[str, str]
@@ -38,3 +48,4 @@ class LanguageSpec:
     wrappers: frozenset[str] = field(default_factory=frozenset)
     label: Optional[Callable[[Any, str], str]] = None
     outline: Mapping[str, str] = field(default_factory=dict)
+    definitions: Optional[Callable[[Any, SourceText], RawFactSet]] = None

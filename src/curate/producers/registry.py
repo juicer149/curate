@@ -11,6 +11,10 @@ class Producer(Protocol):
         ...
 
 
+class UnsupportedLanguage(ValueError):
+    """The producer has nothing that can read this language."""
+
+
 Factory = Callable[[], Producer]
 
 PRODUCERS: Dict[str, Factory] = {}
@@ -42,5 +46,12 @@ def _treesitter() -> Producer:
     return build_raw_facts
 
 
+def _treesitter_definitions() -> Producer:
+    from .treesitter import build_definitions
+
+    return build_definitions
+
+
 PRODUCERS.setdefault("noop", _noop)
 PRODUCERS.setdefault("treesitter", _treesitter)
+PRODUCERS.setdefault("treesitter-definitions", _treesitter_definitions)

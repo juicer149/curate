@@ -23,10 +23,13 @@ The distinction between raw facts and scopes is fundamental:
 """
 
 from dataclasses import dataclass, field
-from typing import Dict, Iterable, Optional, Tuple
+from typing import TYPE_CHECKING, Dict, Iterable, Optional, Tuple
 
 from .geometry import Span
 from .address import Address
+
+if TYPE_CHECKING:
+    from .definition import Definition
 
 
 # ---------------------------------------------------------------------
@@ -54,11 +57,15 @@ class RawFact:
         The line where the scope's own syntax begins, when the span
         starts earlier: a decorated Python function spans its decorators,
         but its head is the `def` line. None means span.start.
+
+    definition:
+        What the scope defines, from producers that observe it.
     """
 
     label: str
     span: Span
     head: Optional[int] = None
+    definition: Optional[Definition] = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,9 +84,18 @@ class RawFactSet:
 
     This type is strictly an input container; no structure
     or policy is implied.
+
+    file:
+        What the producer saw of the file as a whole (a module docstring).
+        None when the language has no such notion.
+
+    incomplete:
+        The parser reported errors: facts may be missing or misplaced.
     """
 
     items: Tuple[RawFact, ...]
+    file: Optional[Definition] = None
+    incomplete: bool = False
 
     @classmethod
     def from_iter(cls, it: Iterable[RawFact]) -> "RawFactSet":
@@ -118,6 +134,7 @@ class Scope:
     label: str
     span: Span
     head: Optional[int] = None
+    definition: Optional[Definition] = None
 
     @property
     def head_line(self) -> int:

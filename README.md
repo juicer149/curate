@@ -109,6 +109,77 @@ the scopes directly inside the innermost one, which the line lies between.
 A scope whose naming line is not its first (a decorated `def`) also has
 `"head"`.
 
+### What a file defines: `entries`
+
+```sh
+curate entries examples/orders.py
+```
+
+```
+examples/orders.py  46 lines
+6-10   @dataclass
+       class Line:
+13-41  @dataclass
+       class Order:
+17-18    def add(self, sku: str, quantity: int, unit_price: float) -> None:
+20-21    def subtotal(self) -> float:
+23-28    def discounts(self) -> float:
+30-33    @property
+         def total(self) -> float:
+35-41    @classmethod
+         def from_rows(cls, rows: list[str]) -> "Order":
+44-46  def parse_line(text: str) -> Line:
+```
+
+Each range is the whole definition, from its first decorator to its last
+line, so it can be handed straight to another tool:
+
+```sh
+sed -n '30,33p' examples/orders.py
+```
+
+```sh
+curate entries --detail names FILE...    # range, kind and name
+curate entries FILE...                   # declarations as written: decorators, types, defaults
+curate entries --detail docs FILE...     # also the first paragraph of each docstring
+curate entries --detail docs --depth 0 src/curate/*.py   # one package: each file and its docstring
+```
+
+`--depth N` lists only the outermost N nesting levels. In Markdown every
+heading is an entry and its range is the whole section, subsections
+included. `--json` gives the same entries to a program; its shape is
+experimental and may change. It adds `qualname` (the names from the
+outermost entry inwards, as a list), `parent` (the owner's index in
+`entries`) and the exact positions of declaration and docstring: `[line,
+column]`, columns 0-based in code points, the end exclusive.
+
+Good to know:
+
+- Nothing is cut short. Ranges hold until the file changes; run it again
+  after an edit.
+- A docstring is what Python calls one: the first statement. A string after
+  an import is not, and the file then says `(no docstring)`. Entries
+  without a docstring show none. Markdown has no such notion.
+- `(incomplete: …)` after the file name means the parser met syntax errors:
+  entries may be missing or wrong. Its absence does not prove the file valid.
+- A comment that ends a body, indented like it, belongs to the definition.
+- Two definitions with the same name are two entries.
+- Headings inside lists and block quotes are not entries.
+- A file that cannot be read, or whose language has no entries, is reported
+  on stderr; the others are listed and the exit code is 2.
+
+From Python, the same data without any text to parse:
+
+```python
+from curate import file_entries
+
+found = file_entries(source=text, language="python")
+for e in found.entries:
+    print(".".join(e.qualname or ("?",)), e.span.start, e.span.end, e.doc and e.doc.summary)
+```
+
+### Common to all commands
+
 Lines are 1-based and inclusive. The language comes from the file suffix
 (`.py`, `.md`) unless `--language` is given; `FILE` may be `-` for stdin, which
 needs `--language`. Exit code 1 when the producer fails, 2 when the language
@@ -138,7 +209,9 @@ SPEC = LanguageSpec(
 Nothing else is registered; the file name is the lookup. Add the grammar
 package to the `treesitter` extra. The Neovim plugin sends the buffer's
 filetype as the language, so a filetype that matches one of `NAMES` works
-without touching the plugin.
+without touching the plugin. `curate entries` also needs a `definitions`
+function in the `SPEC`, which finds names, declarations and docs in the
+syntax tree; see `python.py`.
 
 ## Neovim
 
@@ -248,6 +321,7 @@ call from the editor.
 ## Status
 
 - Languages: Python, Markdown.
+- `curate entries`: names, ranges, declarations and docstrings of whole files.
 - Neovim: zoom folding from the cursor, outline levels for the whole file,
   jumps between definitions and headings, fold text that keeps decorators.
 - Next: more languages (HTML, CSS, JavaScript, JSON, YAML), a docstring or
