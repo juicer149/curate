@@ -99,6 +99,7 @@ def assign_addresses(facts: list[RawFact]) -> ScopeSet:
             label=fact.label,
             span=fact.span,
             head=fact.head,
+            definition=fact.definition,
         )
 
         scopes.append(scope)

@@ -336,6 +336,23 @@ shows. It stays language-free; the caller passes which labels are outline
 entries and whether each is `"open"` (its header and the entries inside it
 show) or `"closed"` (folded whole). Language files supply those kinds.
 
+### Entries
+
+`file_entries(source, language)` in `entries.py` lists what a file defines,
+as data that every view shares. It runs a producer of its own,
+`treesitter-definitions`, whose facts carry a `Definition` (name,
+declaration, doc). Curation nests them by the same rules as any other facts
+and passes the `Definition` on unread; owners and qualified names follow
+from the addresses.
+
+The two producers are separate so that the scopes behind `chain` and
+`outline` neither change nor pay for names and docs. They can differ: the
+Markdown grammar opens no section for an underlined heading that follows
+other text, so `chain` does not see one where `entries` does.
+
+A `Definition` holds observations only. What counts as a declaration or a
+docstring is decided in the language file, what to show in the CLI.
+
 ---
 
 ## Producers (adapters)
@@ -350,6 +367,9 @@ Producer contract:
 * may return empty results
 * do not assign structure
 * do not inject roots
+
+`RawFactSet.incomplete` says that the parser reported errors, and
+`RawFactSet.file` holds what was seen of the file as a whole.
 
 Producers may fail (a missing grammar, say). `compile_scopes` catches
 the error, reports it through `on_error`, and falls back to no facts,
